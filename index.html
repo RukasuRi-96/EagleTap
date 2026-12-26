@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EagleTap</title>
+<meta name="description" content="EagleTap is an electrical design workbench for learning. Draw a one-line diagram and run load flow, short circuit, motor starting, harmonics, arc flash and protection studies; rate underground cables; size low-voltage cables; design earthing grids and overhead lines. Every result shows its working, with lessons and exercises. Similar in scope to power system analysis, cable ampacity and cable sizing software.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="ui/app.css">
+</head>
+<body>
+<header id="top">
+  <button id="menu" class="ghost" aria-expanded="false" aria-controls="nav">Menu</button>
+  <a class="brand" href="#net-edit"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M2 8h24M14 8v5" stroke="currentColor" stroke-width="2.4" fill="none"/><circle cx="14" cy="16.5" r="4" fill="none" stroke="var(--red)" stroke-width="2.4"/><circle cx="14" cy="22" r="4" fill="none" stroke="var(--red)" stroke-width="2.4"/></svg>EagleTap</a>
+  <span id="pname"></span>
+  <span class="sp"></span>
+  <span id="saved" role="status"></span>
+  <button id="projects">Projects</button>
+</header>
+<div id="shell">
+  <nav id="nav" aria-label="Tools"></nav>
+  <main id="main" tabindex="-1"><p class="pad">Loading the workbench…</p></main>
+</div>
+<dialog id="dlg"></dialog>
+<script src="engine/core.js"></script>
+<script src="engine/network.js"></script>
+<script src="engine/cable.js"></script>
+<script src="engine/protect.js"></script>
+<script src="engine/lv.js"></script>
+<script src="engine/field.js"></script>
+<script src="ui/kit.js"></script>
+<script src="ui/model.js"></script>
+<script src="ui/diagram.js"></script>
+<script src="ui/studies.js"></script>
+<script src="ui/studio.js"></script>
+<script src="ui/tools.js"></script>
+<script src="ui/refnet.js"></script>
+<script src="ui/learn.js"></script>
+<script src="ui/main.js"></script>
+</body>
+</html>

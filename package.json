@@ -1,0 +1,12 @@
+{
+  "name": "eagletap",
+  "version": "1.0.0",
+  "private": true,
+  "description": "An electrical design workbench for learning",
+  "scripts": {
+    "test": "node test/projects.js && node test/ui.js && node test/act.js 1 && node test/act.js 2 && node test/act.js 3"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}
