@@ -10,9 +10,10 @@ Download the repository (**Code > Download ZIP**), unzip it, and double-click `i
 
 ## What it does
 
-- **Network:** draw a one-line diagram, then run load flow, short circuit, motor starting, harmonics, arc flash and protection studies.
-- **Cables:** rate buried, ducted and in-air cables, including cyclic, transient and short-circuit ratings.
-- **Low voltage and other tools:** cable sizing with voltage drop and fault loop checks, cable schedules, earthing grids and overhead lines.
+- **Network:** draw a one-line diagram, then run balanced and unbalanced load flow, a 24-hour profile, short circuit, relay sequence, protection curves and review, arc flash (IEEE 1584-2018 or 2002), motor starting, transient stability, harmonics, outages, better settings and reliability.
+- **Cables:** rate cables buried, in ducts, in air, in troughs and in tunnels, with cyclic, emergency and short-circuit ratings, a numerical ground model, crossings, magnetic fields and screen bonding.
+- **Low voltage and other tools:** cable sizing with voltage drop and fault loop checks, cable schedules, earthing grids, overhead lines, distance protection, DC networks, motor models, and switching and lightning transients.
+- **Study report:** a printable report of the studies you choose.
 - **Learn:** lessons, exercises that check your network, a glossary and an accuracy page.
 
 ## Your work
@@ -21,17 +22,18 @@ The current network is kept in your browser as you go. **Projects** also saves n
 
 ## Known limits
 
-- Arc flash uses IEEE 1584-2002, not the 2018 edition.
 - Low-voltage cable ratings are fitted curves, not the published tables.
-- Load flow is balanced AC only.
-- Cables in tunnels, electromagnetic transients and AWG sizes are not covered.
-- The IEEE 80, IEEE 738 and cable table reference values on the accuracy page were entered from memory and have not been checked against the printed standards.
+- Short circuit follows IEC 60909 only, not ANSI C37. AWG sizes and NEC tables are not covered.
+- The relay sequence covers overcurrent devices only. Transients are five ready-made cases, not free circuits.
+- Pipe-type and submarine cables, layered soil for earthing grids, maps and live monitoring are not covered.
+- The full list is on the app's accuracy page.
+- The IEEE 80, IEEE 738, nine-bus and cable table reference values on the accuracy page were entered from memory and have not been checked against the printed standards.
 
 ## Code
 
 | Folder | Contents |
 | --- | --- |
-| `engine/` | Calculations, with no page code: network, cable, protection, low voltage, and earthing and line fields |
+| `engine/` | Calculations, with no page code: network, cable, protection, low voltage, earthing and line fields, unbalanced and dynamic studies, ground model, DC and transients |
 | `ui/` | The pages, diagram editor, lessons and saved projects |
 | `test/` | Checks |
 
@@ -47,4 +49,4 @@ npx playwright install chromium
 npm test
 ```
 
-These checks open every page, study and tool in a browser and look for errors, and test saving and opening projects. `test/ex.js`, `cab.js`, `misc.js` and `pp.js` print calculated values for comparison with references. `test/pp.py` solves the comparison network in pandapower.
+`test/engines.js` checks the calculations against reference numbers and known answers. The other checks open every page, study and tool in a browser and look for errors, and test saving and opening projects. `test/ex.js`, `cab.js`, `misc.js` and `pp.js` print calculated values for comparison with references. `test/pp.py` solves the comparison network in pandapower.
