@@ -28,6 +28,6 @@ const srv = http.createServer((q, r) => {
   await p.click('[data-d="0"]'); assert.equal(await p.locator('[data-d]').count(), 0); await p.click('#dx');
 
   await p.evaluate(() => { location.hash = 'net-lf'; }); await p.click('.ask summary'); await p.click('.ask button'); await p.waitForTimeout(100);
-  assert.match(await p.evaluate(() => navigator.clipboard.readText()), /CONTEXT\nStudy: [\s\S]*QUESTION\nExplain/);
+  assert.match((await p.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n'), /CONTEXT\nStudy: [\s\S]*QUESTION\nExplain/);
   assert.deepEqual(errs, []); console.log('projects, files and copy all pass'); await b.close(); srv.close();
 })().catch(e => { console.error(e); process.exit(1); });
