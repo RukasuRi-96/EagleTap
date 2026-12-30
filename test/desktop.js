@@ -16,7 +16,10 @@ const menu = async (...names) => { await app.evaluate(({ Menu }, names) => { let
 const title = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getTitle());
 const until = async (f, want, what) => { for (let i = 0; i < 100; i++) { const v = await f().catch(() => null); if (want instanceof RegExp ? want.test(v) : v === want) return; await new Promise(r => setTimeout(r, 100)); } assert.fail(`${what}: wanted ${want}, got ${await f().catch(e => e.message)}`); };
 const name = () => p.evaluate(() => M.S.net.name), rename = n => p.evaluate(n => { M.S.net.name = n; M.commit(); }, n);
-const quit = async box => { if (box !== undefined) await pick({ box }); const done = app.waitForEvent('close'); await menu('File', 'Exit'); await done; };
+const quit = async box => { if (box !== undefined) await pick({ box }); const pid = await app.evaluate(() => process.pid), done = app.waitForEvent('close'); await menu('File', 'Exit'); await done; await until(async () => alive(pid), false, 'program stops'); };
+// Stops the program itself: on Windows, app.process() can be the shell that started it.
+const alive = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
+const crash = async () => { const pid = await app.evaluate(() => process.pid); process.kill(pid, 'SIGKILL'); await until(async () => alive(pid), false, 'crashed program stops'); };
 (async () => {
   await start(); assert.equal(await p.evaluate(() => location.origin), 'app://eagletap'); await until(title, 'Factory supply - EagleTap', 'first start');
   assert.equal(await p.evaluate(() => typeof require + typeof process), 'undefinedundefined');
@@ -61,7 +64,7 @@ const quit = async box => { if (box !== undefined) await pick({ box }); const do
   await quit(1); await start(); assert.equal(await name(), 'Solar building'); await until(title, 'Second Ω.eagletap - EagleTap', 'reopens last file');
 
   // After a crash, unsaved work is still there.
-  await rename('Survives'); await p.waitForTimeout(1500); await p.evaluate(() => M.flush()); await p.waitForTimeout(6000); const pr = app.process(), gone = new Promise(r => pr.once('exit', r)); pr.kill('SIGKILL'); await gone;
+  await rename('Survives'); await p.waitForTimeout(1500); await p.evaluate(() => M.flush()); await p.waitForTimeout(6000); await crash();
   await start(); await until(name, 'Survives', 'recovery'); await until(title, '• Second Ω.eagletap - EagleTap', 'recovered work is marked unsaved'); await quit(0); assert.match(fs.readFileSync(second, 'utf8'), /"Survives"/);
 
   // Double-clicking a project file.

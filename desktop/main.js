@@ -94,7 +94,7 @@ function createWindow() {
 
 if (!app.requestSingleInstanceLock()) app.quit(); else {
   launchFile = fileArg(process.argv);
-  app.on('second-instance', (e, argv, cwd) => { if (!win) return; if (win.isMinimized()) win.restore(); win.focus(); const f = fileArg(argv, cwd); if (f) send('launch', f); });
+  app.on('second-instance', (e, argv, cwd) => { if (!win || closing) { const f = fileArg(argv, cwd); app.relaunch({ args: [...(app.isPackaged ? [] : [ROOT]), ...(f ? [f] : [])] }); return; } if (win.isMinimized()) win.restore(); win.focus(); const f = fileArg(argv, cwd); if (f) send('launch', f); });
   on('launch', p => offer(readDoc(String(p))));
   app.on('before-quit', savePrefs); app.on('window-all-closed', () => app.quit());
   app.whenReady().then(() => {
