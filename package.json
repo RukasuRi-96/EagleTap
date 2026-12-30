@@ -4,9 +4,64 @@
   "private": true,
   "description": "An electrical design workbench for learning",
   "scripts": {
-    "test": "node test/projects.js && node test/ui.js && node test/act.js 1 && node test/act.js 2 && node test/act.js 3"
+    "start": "electron .",
+    "test": "node test/projects.js && node test/ui.js && node test/act.js 1 && node test/act.js 2 && node test/act.js 3",
+    "test:desktop": "node test/desktop.js",
+    "dist": "electron-builder --win --x64 --publish never"
   },
   "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
     "playwright": "^1.50.0"
+  },
+  "main": "desktop/main.js",
+  "author": "EagleTap",
+  "homepage": "https://github.com/RukasuRi-96/EagleTap",
+  "build": {
+    "appId": "com.eagletap.app",
+    "productName": "EagleTap",
+    "copyright": "EagleTap. For learning only.",
+    "files": [
+      "index.html",
+      "engine/**",
+      "ui/**",
+      "desktop/*.js",
+      "desktop/icon.png",
+      "!**/*.map"
+    ],
+    "extraFiles": [
+      "THIRD-PARTY.md"
+    ],
+    "asar": true,
+    "electronLanguages": [
+      "en-US"
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "onlyLoadAppFromAsar": true
+    },
+    "fileAssociations": [
+      {
+        "ext": "eagletap",
+        "name": "EagleTap project",
+        "description": "EagleTap project",
+        "icon": "desktop/icon.ico"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "desktop/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "EagleTap",
+      "artifactName": "EagleTap-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    }
   }
 }
