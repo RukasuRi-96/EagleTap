@@ -13,7 +13,7 @@
   const dirty = () => !base || !same(now(), base);
   // Opening a page fills in that page's starting values. Take those into the saved picture, so that looking is not a change.
   const absorb = () => { if (!base) return; const o = now(); let hit = false; for (const k in o) { if (k === 'net') continue; if (base[k] == null && o[k] != null) { base[k] = o[k]; hit = true; } else if (plain(o[k]) && plain(base[k])) for (const j in o[k]) if (!(j in base[k])) { base[k][j] = o[k][j]; hit = true; } } if (hit) keep(); };
-  const tell = () => { const d = dirty(); $('#saved').textContent = d ? 'Unsaved changes' : file ? 'Saved' : ''; X.state({ dirty: d, name: S.net.name }); };
+  const tell = () => { absorb(); const d = dirty(); $('#saved').textContent = d ? 'Unsaved changes' : file ? 'Saved' : ''; X.state({ dirty: d, name: S.net.name }); };
   const touch = M.touch; M.touch = () => { absorb(); touch(); }; M.onsave = tell;
   // A value still being typed only counts once its field loses focus.
   const settle = () => { const a = document.activeElement; if (a && a.matches('input,select,textarea')) { a.blur(); a.focus?.(); } M.flush(); };

@@ -29,6 +29,9 @@
       "desktop/icon.png",
       "!**/*.map"
     ],
+    "extraFiles": [
+      "THIRD-PARTY.md"
+    ],
     "asar": true,
     "electronLanguages": [
       "en-US"

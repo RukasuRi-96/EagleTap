@@ -4,6 +4,7 @@ const fs = require('fs'), path = require('path'), { pathToFileURL } = require('u
 const ROOT = path.join(__dirname, '..'), HOME = 'https://github.com/RukasuRi-96/EagleTap', EXT = /\.(eagletap|json)$/i;
 const FILTERS = [{ name: 'EagleTap project', extensions: ['eagletap'] }, { name: 'Older EagleTap file', extensions: ['json'] }];
 if (app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', app.commandLine.getSwitchValue('user-data-dir'));
+app.commandLine.appendSwitch('disable-component-update'); app.commandLine.appendSwitch('disable-background-networking'); // stay offline
 app.setAppUserModelId('com.eagletap.app');
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
@@ -104,6 +105,7 @@ if (!app.requestSingleInstanceLock()) app.quit(); else {
       if (!/^(index\.html$|engine\/|ui\/)/.test(rel) || !f.startsWith(ROOT + path.sep)) return new Response('Not found', { status: 404 });
       try { const r = await net.fetch(pathToFileURL(f).toString()), h = new Headers(r.headers); h.set('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'"); return new Response(r.body, { status: r.status, headers: h }); } catch { return new Response('Not found', { status: 404 }); }
     });
+    session.defaultSession.setSpellCheckerEnabled(false); // it would download dictionaries
     session.defaultSession.setPermissionRequestHandler((wc, p, cb) => cb(p === 'clipboard-sanitized-write'));
     buildMenu(); createWindow();
   });
