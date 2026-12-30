@@ -1,4 +1,4 @@
-for(const f of['core','network','cable','protect','lv','field'])require('../engine/'+f+'.js');require('../ui/kit.js');require('../ui/model.js');require('../ui/refnet.js');require('../ui/learn.js');
+for(const f of['core','network','cable','protect','lv','field','arc18','phase','dynamic','ground','cable2','dc','emt'])require('../engine/'+f+'.js');require('../ui/kit.js');require('../ui/model.js');require('../ui/refnet.js');require('../ui/learn.js');
 const X=Object.fromEntries(N.ex.map(x=>[x[0],x]));const r=N.refs();console.log('refs',r.filter(x=>x.ok).length,r.length,r.filter(x=>!x.ok).map(x=>x.n+x.v));
 const t=(id,...muts)=>{const n=M.load(X[id][2]);if(X[id][7])X[id][7](n);M.S.net=n;M.S.opts={};console.log(id,'start',X[id][6](n));for(const m of muts){m(n,i=>n.elems.find(e=>e.id===i));console.log('   ->',X[id][6](n));}};
 t('volt',(n,e)=>{M.fillCable(e('c1'),.4,'cu185')},(n,e)=>{e('t1').tap=-2.5});

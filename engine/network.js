@@ -361,4 +361,5 @@
     const N = lp.reduce((s, p) => s + p.cust, 0) || 1, saifi = lp.reduce((s, p) => s + p.lam * p.cust, 0) / N, saidi = lp.reduce((s, p) => s + p.u * p.cust, 0) / N;
     return { lp, saifi, saidi, caidi: saifi ? saidi / saifi : 0, asai: 1 - saidi / 8760, ens: lp.reduce((s, p) => s + p.u * p.kw, 0) };
   };
+  E._net = { SB, BRANCH, index, live, seriesZ, sourceZ, ratio, lineB, buildSeq, busShift, shiftOf, zxr }; // shared with the other network engines
 })(globalThis);

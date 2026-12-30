@@ -1,0 +1,39 @@
+// Finite-difference model of the ground: any arrangement of rectangular materials, duct banks and heat sources around the cables.
+(function (G) {
+  const E = G.E, PI = Math.PI;
+  // Cell edges, fine inside [a, b] and growing outwards to the limits.
+  const edges = (lo, hi, a, b, d, grow, marks) => { const n = Math.max(1, Math.ceil((b - a) / d)), s = (b - a) / n, out = []; for (let i = 0; i <= n; i++) out.push(a + s * i); let h = s, x = b; while (x < hi) { h *= grow; x = Math.min(hi, x + h); if (hi - x < h * .6) x = hi; out.push(x); } h = s; x = a; while (x > lo) { h *= grow; x = Math.max(lo, x - h); if (x - lo < h * .6) x = lo; out.unshift(x); } marks.filter(m => m > lo && m < hi && (m < a || m > b)).forEach(m => { let k = 0; out.forEach((v, i) => { if (Math.abs(v - m) < Math.abs(out[k] - m)) k = i; }); if (k > 0 && k < out.length - 1) out[k] = m; }); return out; };
+  /* P: cable axes from E.layout (mm). regs: [{ x, top, w, h, rho }] in mm, later ones on top. src: [{ x, y, d, W }] fixed heat sources.
+     Returns the temperature rise at each cable surface per W/m in every cable, and the mesh for drawing. */
+  E.groundSolve = (P, rho, regs, src = [], hot = null) => {
+    const all = [...P, ...src.map(s => ({ x: s.x, y: s.y, D: s.d }))], D = Math.min(...all.map(p => p.D)), x1 = Math.min(...all.map(p => p.x - p.D)), x2 = Math.max(...all.map(p => p.x + p.D)), y1 = Math.max(0, Math.min(...all.map(p => p.y - p.D))), y2 = Math.max(...all.map(p => p.y + p.D)), dep = Math.max(...all.map(p => p.y));
+    const span = Math.max(x2 - x1, y2 - y1), d = Math.max(D / 5, span / 95), far = Math.max(12000, dep * 9), X = edges(x1 - far, x2 + far, x1, x2, d, 1.22, regs.flatMap(r => [r.x - r.w / 2, r.x + r.w / 2])), Y = edges(0, dep + far, y1, y2, d, 1.22, regs.flatMap(r => [r.top, r.top + r.h]));
+    const nx = X.length - 1, ny = Y.length - 1, N = nx * ny, swap = nx > ny, B = Math.min(nx, ny), id = swap ? (i, j) => i * ny + j : (i, j) => j * nx + i, cx = i => (X[i] + X[i + 1]) / 2, cy = j => (Y[j] + Y[j + 1]) / 2, k = new Float64Array(N);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let r = rho; for (const g of regs) if (Math.abs(cx(i) - g.x) <= g.w / 2 && cy(j) >= g.top && cy(j) <= g.top + g.h) r = g.rho; k[id(i, j)] = 1 / (hot && hot(cx(i), cy(j), r) || r); }
+    // Banded Cholesky factor of the conduction matrix. Surface and far edges are held at ambient, so unknowns are rises.
+    const W = B + 1, A = new Float64Array(N * W), link = (p, q, g) => { A[p * W] += g; A[q * W] += g; const a = Math.max(p, q), b = Math.min(p, q); A[a * W + a - b] -= g; };
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const p = id(i, j), w = X[i + 1] - X[i], h = Y[j + 1] - Y[j]; if (i + 1 < nx) { const q = id(i + 1, j), w2 = X[i + 2] - X[i + 1]; link(p, q, h / (w / 2 / k[p] + w2 / 2 / k[q])); } if (j + 1 < ny) { const q = id(i, j + 1), h2 = Y[j + 2] - Y[j + 1]; link(p, q, w / (h / 2 / k[p] + h2 / 2 / k[q])); }
+      if (j === 0) A[p * W] += w * k[p] / (h / 2); if (j === ny - 1) A[p * W] += w * k[p] / (h / 2); if (i === 0 || i === nx - 1) A[p * W] += h * k[p] / (w / 2);
+    }
+    for (let p = 0; p < N; p++) { const m0 = Math.max(0, p - B); for (let q = m0; q <= p; q++) { let s = A[p * W + p - q]; const lo = Math.max(m0, q - B); for (let m = lo; m < q; m++) s -= A[p * W + p - m] * A[q * W + q - m]; A[p * W + p - q] = q === p ? Math.sqrt(s) : s / A[q * W]; } }
+    const solve = b => { const x = b.slice(); for (let p = 0; p < N; p++) { let s = x[p]; for (let q = Math.max(0, p - B); q < p; q++) s -= A[p * W + p - q] * x[q]; x[p] = s / A[p * W]; } for (let p = N - 1; p >= 0; p--) { const v = x[p] /= A[p * W]; for (let q = Math.max(0, p - B); q < p; q++) x[q] -= A[p * W + p - q] * v; } return x; };
+    const cells = all.map(p => { const L = []; let a = 0, c = null; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const r = Math.hypot(cx(i) - p.x, cy(j) - p.y), ar = (X[i + 1] - X[i]) * (Y[j + 1] - Y[j]); if (r <= p.D / 2) { L.push([id(i, j), ar]); a += ar; } if (!c || r < c[2]) c = [id(i, j), ar, r]; } if (!L.length) { L.push(c); a = c[1]; } return { L: L.map(([q, ar]) => [q, ar / a]), re: Math.sqrt(a / PI) }; });
+    // Heat is spread over the disc, so the surface is cooler than the mean by rho/8pi; the disc drawn in cells is corrected to the true radius.
+    const F = cells.map(c => { const b = new Float64Array(N); c.L.forEach(([q, f]) => b[q] += f); return solve(b); }), mean = (T, c) => c.L.reduce((s, [q, f]) => s + T[q] * f, 0), loc = cells.map(c => 1 / k[c.L[0][0]]);
+    const R = cells.map((c, j) => F.map((T, m) => m === j ? mean(T, c) - loc[j] / (8 * PI) + loc[j] / (2 * PI) * Math.log(c.re / (all[j].D / 2)) : mean(T, c)));
+    return { R, F, X, Y, nx, ny, id, k, n: P.length, at: (x, y, Q) => { // straight-line interpolation between cell centres, zero at the surface
+      let i = X.findIndex(v => v > x) - 1, j = Y.findIndex(v => v > y) - 1; if (i < 0 || j < 0) return 0; if (x < cx(i)) i--; if (y < cy(j)) j--; if (i < 0 || i > nx - 2 || j > ny - 2) return 0;
+      const val = (a, b) => { if (b < 0) return 0; const p = id(a, b); return F.reduce((s, T, m) => s + T[p] * Q[m], 0); }, y0 = j < 0 ? 0 : cy(j), u = (x - cx(i)) / (cx(i + 1) - cx(i)), w = (y - y0) / (cy(j + 1) - y0); return (1 - w) * ((1 - u) * val(i, j) + u * val(i + 1, j)) + w * ((1 - u) * val(i, j + 1) + u * val(i + 1, j + 1)); } };
+  };
+  // Conductor temperatures and rating with the numerical ground in place of the T4 formulas. Drying: { rho, tcrit }.
+  E.groundRate = (inst, regs, src = []) => {
+    const P = E.layout(inst), n = P.length, lim = p => inst.tmax || p.g.tmax, ratio = inst.circuits.map(q => q.ratio ?? 1), dry = inst.dry && inst.dry.on ? inst.dry : null; let sol = E.groundSolve(P, inst.rho, regs, src);
+    const temps = I => { const S = P.map(() => ({ Tc: 60, Ts: 50 })); for (let it = 0; it < 80; it++) { let err = 0; S.forEach((s, j) => { const p = P[j], r = E.rac(p.c, p.g, Math.min(400, s.Tc), inst.f, p.s), L = E.lossFactors(p.c, p.g, r.R, Math.min(400, s.Ts), inst.f, p.s, inst.bond, p.form); s.r = r; s.Wc = I[p.k] ** 2 * r.R; s.l1 = L.l1c + L.l1e; s.l2 = L.l2; s.W = p.n * (s.Wc * (1 + s.l1 + s.l2) + (inst.f ? p.g.Wd : 0)); s.Wt = s.W * p.m; });
+      const Q = S.map(s => s.Wt).concat(src.map(s => s.W)); S.forEach((s, j) => { const p = P[j], g = p.g; let rise = sol.R[j].reduce((a, r, m) => a + r * Q[m], 0); s.Tw = inst.Ta + rise; if (inst.kind === 'duct') { const [U, V, Y, rd] = E.ductTypes[inst.duct.type], De = p.m === 3 ? 2.15 * g.De : g.De, tb = rd / (2 * PI) * Math.log(inst.duct.do / inst.duct.di), Tm = inst.Ta + rise + s.Wt * tb + 8; rise += s.Wt * (tb + U / (1 + .1 * (V + Y * Math.min(Tm, 200)) * De)); } s.Te = inst.Ta + rise; const a = s.Wc + .5 * (inst.f ? g.Wd : 0), Tc = s.Te + a * g.T1 + (s.Wc * (1 + s.l1) + (inst.f ? g.Wd : 0)) * p.n * g.T2 + s.W * g.T3, nt = s.Tc + .6 * (Math.min(900, Tc) - s.Tc); err = Math.max(err, Math.abs(nt - s.Tc)); s.Tc = nt; s.Ts = Tc - a * g.T1; }); if (err < 1e-4) break; } S.Q = S.map(s => s.Wt).concat(src.map(s => s.W)); return S; };
+    const rate = () => { const hot = k => { const S = temps(ratio.map(r => r * k)); return Math.max(...S.map((s, j) => s.Tc - lim(P[j]))); }; if (hot(0) >= 0) throw Error('The heat sources and ambient temperature alone take a cable to its limit.'); const k = E.bisect(hot, 0, 6000, 30); return ratio.map(r => r * k); };
+    let I = rate(), S = temps(I);
+    if (dry) for (let r = 0; r < 4; r++) { const old = sol, Q = S.Q, was = I[0]; sol = E.groundSolve(P, inst.rho, regs, src, (x, y, q) => q === inst.rho && inst.Ta + old.at(x, y, Q) > dry.tcrit ? dry.rho : q); I = rate().map((v, i) => (v + I[i]) / 2); S = temps(I); if (Math.abs(I[0] / was - 1) < .004) break; }
+    return { I, S, P, sol, Q: S.Q };
+  };
+})(globalThis);

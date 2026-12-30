@@ -1,14 +1,14 @@
 // Navigation, projects and saving.
 (function (G) {
   const { E, K, M, W, U, T, N, D } = G, { esc, $, $$ } = K, S = M.S, Main = G.Main = {};
-  const groups = [['Network', W.tabs.map(([k, n]) => ['net-' + k, k === 'edit' ? 'One-line diagram' : n])], ['Cables', [['cable', 'Cable rating studio']]], ...[...new Set(T.list.map(t => t.group))].map(g => [g, T.list.filter(t => t.group === g).map(t => ['tool-' + t.id, t.name])]), ['Learn', [['learn', 'Lessons and exercises'], ['glossary', 'Glossary'], ['accuracy', 'Accuracy and limits']]]];
+  const groups = [['Network', W.tabs.map(([k, n]) => ['net-' + k, k === 'edit' ? 'One-line diagram' : n])], ['Cables', [['cable', 'Cable rating studio'], ...T.list.filter(t => t.group === 'Cables').map(t => ['tool-' + t.id, t.name])]], ...[...new Set(T.list.map(t => t.group))].filter(g => g !== 'Cables').map(g => [g, T.list.filter(t => t.group === g).map(t => ['tool-' + t.id, t.name])]), ['Results', [['report', 'Study report']]], ['Learn', [['learn', 'Lessons and exercises'], ['glossary', 'Glossary'], ['accuracy', 'Accuracy and limits']]]];
   $('#nav').innerHTML = groups.map(([g, l]) => `<h3>${g}</h3>${l.map(([h, n]) => `<a href="#${h}">${n}</a>`).join('')}`).join('');
   const names = Object.fromEntries(groups.flatMap(g => g[1]));
   Main.title = () => { $('#pname').textContent = S.net.name; };
   const route = () => {
     const h = location.hash.slice(1) || 'net-edit', base = h.startsWith('learn-') ? 'learn' : h; $$('#nav a').forEach(a => a.getAttribute('href') === '#' + base ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); $('#nav').classList.remove('open'); $('#menu').setAttribute('aria-expanded', 'false'); D.setPlace(null);
     const m = $('#main'); if (!h.startsWith('net-')) m.scrollTop = 0;
-    if (h.startsWith('net-')) W.open(h.slice(4)); else if (h === 'cable') U.open(); else if (h.startsWith('tool-') && T.open(h.slice(5))) { /* opened */ } else if (h.startsWith('learn-')) N.lesson(h.slice(6)); else if (h === 'learn') N.open(); else if (h === 'glossary') N.glossary(); else if (h === 'accuracy') N.accuracy(); else W.open('edit');
+    if (h.startsWith('net-')) W.open(h.slice(4)); else if (h === 'cable') U.open(); else if (h.startsWith('tool-') && T.open(h.slice(5))) { /* opened */ } else if (h.startsWith('learn-')) N.lesson(h.slice(6)); else if (h === 'report') G.Rep.open(); else if (h === 'learn') N.open(); else if (h === 'glossary') N.glossary(); else if (h === 'accuracy') N.accuracy(); else W.open('edit');
     $('#nav a[aria-current]')?.scrollIntoView({ block: 'nearest' });
   };
   $('#menu').onclick = () => { const o = $('#nav').classList.toggle('open'); $('#menu').setAttribute('aria-expanded', o); };
