@@ -1,0 +1,62 @@
+name: Windows installer
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      VERSION: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install chromium
+      - name: Test the pages
+        run: npm test
+      - name: Build the installer
+        run: npm run dist -- "-c.extraMetadata.version=$env:VERSION"
+      - name: Install it
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist/EagleTap-Setup-*.exe).FullName
+          Start-Process $setup -ArgumentList '/S', '/currentuser' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\EagleTap\EagleTap.exe"
+          if (!(Test-Path $exe)) { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Depth 1; throw 'The program was not installed' }
+          foreach ($s in "$([Environment]::GetFolderPath('Programs'))\EagleTap.lnk", "$([Environment]::GetFolderPath('Desktop'))\EagleTap.lnk") { if (!(Test-Path $s)) { throw "Missing shortcut $s" } }
+          $class = (Get-ItemProperty 'HKCU:\Software\Classes\.eagletap').'(default)'
+          $open = (Get-ItemProperty "HKCU:\Software\Classes\$class\shell\open\command").'(default)'
+          if ($open -notlike "*EagleTap.exe*%1*") { throw "Project files do not open with EagleTap: $open" }
+          "EAGLETAP_EXE=$exe" >> $env:GITHUB_ENV
+      - name: Test the installed program
+        run: npm run test:desktop
+      - name: Remove it
+        shell: pwsh
+        run: |
+          Start-Process "$env:LOCALAPPDATA\Programs\EagleTap\Uninstall EagleTap.exe" -ArgumentList '/S', '/currentuser' -Wait
+          for ($i = 0; $i -lt 30 -and (Test-Path $env:EAGLETAP_EXE); $i++) { Start-Sleep 1 }
+          if (Test-Path $env:EAGLETAP_EXE) { throw 'The program was not removed' }
+      - uses: actions/upload-artifact@v7
+        with: { name: EagleTap-Setup, path: dist/EagleTap-Setup-*.exe, if-no-files-found: error }
+  release:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with: { name: EagleTap-Setup, path: . }
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: 1.0.${{ github.run_number }}
+        run: |
+          printf '%s\n' 'Download **EagleTap-Setup** below and run it. Windows may show "Windows protected your PC" because the installer is not signed: choose **More info**, then **Run anyway**.' '' 'For learning only. Do not use it for real designs.' '' "SHA-256: \`$(sha256sum EagleTap-Setup-*.exe | cut -d' ' -f1)\`" > notes.md
+          gh release create "v$VERSION" EagleTap-Setup-*.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "EagleTap $VERSION" --notes-file notes.md
